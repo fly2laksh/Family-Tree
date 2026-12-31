@@ -214,7 +214,7 @@
 
                 <!-- HEADER -->
                 <div class="absolute top-6 left-0 right-0 text-center z-[15]">
-                    <div><h1 id="poster-title" contenteditable="true" spellcheck="false" class="editable-field inline-block font-cinzel text-4xl font-extrabold tracking-[0.18em] uppercase" style="color: var(--accent-light);">HAZAM PARIVAR</h1></div>
+                    <div><h1 id="poster-title" contenteditable="true" spellcheck="false" class="editable-field inline-block font-cinzel text-4xl font-extrabold tracking-[0.18em] uppercase" style="color: var(--accent-light);">MY FAMILY</h1></div>
                     <div class="mt-0.5"><p id="poster-subtitle" contenteditable="true" spellcheck="false" class="editable-field inline-block font-playfair italic text-base font-semibold" style="color: var(--text-sub);">✦ Wishing You a Blessed &amp; Happy New Year 2027 ✦</p></div>
                 </div>
 
@@ -336,7 +336,7 @@
         function openDB() {
             return new Promise((resolve, reject) => {
                 if (dbInstance) return resolve(dbInstance);
-                const req = indexedDB.open('HazamParivarTreeDB', 1);
+                const req = indexedDB.open('MyFamilyTreeDB', 1);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
                     if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
@@ -534,7 +534,7 @@
             showToast('Generating JPG...');
             try {
                 const c = await capturePoster();
-                const a = document.createElement('a'); a.download = 'Hazam-Parivar-2027.jpg'; a.href = c.toDataURL('image/jpeg', 0.95); a.click();
+                const a = document.createElement('a'); a.download = 'My family-2027.jpg'; a.href = c.toDataURL('image/jpeg', 0.95); a.click();
                 showToast('JPG downloaded!');
             } catch (e) { showToast('Google Drive CORS block: Use Download PDF / Ctrl+P', 'error'); }
         };
@@ -545,7 +545,7 @@
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [BASE_W, BASE_H] });
                 pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, BASE_W, BASE_H);
-                pdf.save('Hazam-Parivar-2027.pdf');
+                pdf.save('My family-2027.pdf');
                 showToast('PDF downloaded!');
             } catch (e) { window.print(); }
         };
