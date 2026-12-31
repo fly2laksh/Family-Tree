@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hazam Parivar — Royal Family Tree 2027</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+    <style>
+        :root, [data-theme="emerald"] {
+            --page-bg: #04120d; --poster-bg-1: #0d3b2c; --poster-bg-2: #062118; --poster-bg-3: #03110c;
+            --accent: #d9b44a; --accent-light: #f9e49e; --accent-dark: #8c6a1c;
+            --text-main: #fffdf5; --text-sub: #c6ded5; --ribbon-bg-1: #103c2d; --ribbon-bg-2: #082219;
+            --frame-bg: #051812; --tree-trunk-1: #5c3d22; --tree-trunk-2: #3b2412;
+            --tree-foliage-1: rgba(24,96,68,.55); --tree-foliage-2: rgba(15,68,48,.45);
+            --tree-leaf-gold: rgba(217,180,74,.32); --tree-leaf-green: rgba(52,152,108,.28);
+            --border-frame: rgba(217,180,74,.72); --connector-color: #e5c35c;
+        }
+        [data-theme="parchment"] {
+            --page-bg: #d9ceb8; --poster-bg-1: #fdf8ec; --poster-bg-2: #f3e7ce; --poster-bg-3: #e7d5b2;
+            --accent: #9c6f23; --accent-light: #785111; --accent-dark: #5e3d0a;
+            --text-main: #291c0e; --text-sub: #5e4931; --ribbon-bg-1: #fffbf2; --ribbon-bg-2: #f1e3c6;
+            --frame-bg: #ebe0c9; --tree-trunk-1: #7a5230; --tree-trunk-2: #523319;
+            --tree-foliage-1: rgba(88,128,72,.34); --tree-foliage-2: rgba(66,104,54,.26);
+            --tree-leaf-gold: rgba(176,126,38,.35); --tree-leaf-green: rgba(94,138,76,.32);
+            --border-frame: rgba(156,111,35,.75); --connector-color: #9c6f23;
+        }
+        [data-theme="navy"] {
+            --page-bg: #040814; --poster-bg-1: #132552; --poster-bg-2: #0a1533; --poster-bg-3: #050b1c;
+            --accent: #dbb74d; --accent-light: #fae5a2; --accent-dark: #94721d;
+            --text-main: #ffffff; --text-sub: #c9d6ed; --ribbon-bg-1: #11224a; --ribbon-bg-2: #08122b;
+            --frame-bg: #060e24; --tree-trunk-1: #5a432b; --tree-trunk-2: #362516;
+            --tree-foliage-1: rgba(30,62,128,.52); --tree-foliage-2: rgba(20,42,92,.42);
+            --tree-leaf-gold: rgba(219,183,77,.34); --tree-leaf-green: rgba(74,118,204,.26);
+            --border-frame: rgba(219,183,77,.72); --connector-color: #e6c45e;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--page-bg); color: var(--text-main); margin: 0; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .poster-scroll-wrap { width: 100%; overflow-x: auto; padding: 20px 16px 40px; }
+        #family-tree-poster {
+            width: 1360px; height: 880px; margin: 0 auto; position: relative; border-radius: 18px;
+            background: radial-gradient(circle at 50% 22%, var(--poster-bg-1) 0%, var(--poster-bg-2) 56%, var(--poster-bg-3) 100%);
+            border: 3px solid var(--border-frame); box-shadow: 0 24px 65px rgba(0,0,0,.55); overflow: hidden; user-select: none;
+        }
+        [data-view="classic"] #illustrated-tree-svg { opacity: 0; pointer-events: none; }
+        #illustrated-tree-svg { transition: opacity .45s ease; }
+        .editable-field { outline: none; border-radius: 6px; padding: 2px 12px; cursor: text; }
+        .editable-field:focus { background: rgba(217,180,74,.2); box-shadow: 0 0 0 1.5px var(--accent); }
+        .tree-node { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 10; }
+        .medallion-outer {
+            position: relative; width: 104px; height: 104px; border-radius: 9999px; padding: 4px;
+            background: linear-gradient(145deg, var(--accent-light), var(--accent), var(--accent-dark));
+            box-shadow: 0 10px 24px rgba(0,0,0,.42); cursor: pointer; transition: transform .2s ease;
+        }
+        .tree-node.is-child .medallion-outer { width: 96px; height: 96px; }
+        .medallion-outer:hover { transform: scale(1.04); }
+        .medallion-inner { width: 100%; height: 100%; border-radius: 9999px; overflow: hidden; background: var(--frame-bg); border: 2px solid rgba(0,0,0,.25); }
+        .original-photo { width: 100%; height: 100%; object-fit: cover; display: block; filter: none !important; transform-origin: center center; }
+        .ribbon-plate {
+            margin-top: -10px; position: relative; z-index: 12; min-width: 132px; max-width: 170px; min-height: 28px;
+            padding: 4px 14px; border-radius: 999px;
+            background: linear-gradient(180deg, var(--ribbon-bg-1) 0%, var(--ribbon-bg-2) 100%);
+            border: 1.5px solid var(--accent); box-shadow: 0 6px 14px rgba(0,0,0,.36);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        }
+        .tree-node.is-child .ribbon-plate { min-width: 124px; min-height: 26px; padding: 3px 12px; }
+        .member-name { font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; }
+        .member-role { font-size: 10px; font-weight: 600; line-height: 1.2; color: var(--accent-light); margin-top: 1px; }
+        [data-theme="parchment"] .member-role { color: var(--accent-dark); }
+        .node-edit-btn {
+            position: absolute; top: -2px; right: -2px; width: 26px; height: 26px; border-radius: 9999px;
+            background: #0b1326; color: #fae5a2; border: 1.5px solid #d9b44a;
+            display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0; z-index: 20; cursor: pointer;
+        }
+        .tree-node:hover .node-edit-btn { opacity: 1; }
+        .rip-pill {
+            position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 15;
+            padding: 1px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .08em;
+            background: linear-gradient(90deg, var(--accent-dark), var(--accent)); color: #fffdf5; border: 1px solid var(--accent-light);
+        }
+        .exporting .no-export { display: none !important; }
+        @media print {
+            @page { size: landscape; margin: 4mm; }
+            body { background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .no-export, #studio-toolbar, #crop-modal, #toast-container { display: none !important; }
+            .poster-scroll-wrap { padding: 0 !important; overflow: visible !important; }
+            #family-tree-poster { box-shadow: none !important; transform-origin: top left; transform: scale(0.76); }
+        }
+    </style>
+</head>
+<body data-theme="emerald" data-view="illustrated" class="min-h-screen flex flex-col">
+
+    <!-- TOOLBAR -->
+    <header id="studio-toolbar" class="no-export sticky top-0 z-40 bg-[#07110e]/95 backdrop-blur-md border-b border-[#d9b44a]/35 px-4 py-3 text-slate-100 shadow-xl">
+        <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#f9e49e] to-[#9c761f] flex items-center justify-center text-[#07120e] font-cinzel font-extrabold text-sm">HP</div>
+                <div>
+                    <div class="text-sm font-bold text-[#f9e49e]">Hazam Parivar — Family Tree Studio</div>
+                    <div class="text-[11px] text-slate-400">Auto-Save ON • Original Photos • Happy New Year 2027</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <div class="flex items-center gap-1 bg-black/40 border border-slate-700/80 rounded-lg p-1">
+                    <button type="button" id="btn-view-illustrated" class="px-2.5 py-1 rounded-md font-semibold bg-[#d9b44a] text-[#07120e] cursor-pointer">🌳 Illustrated Tree</button>
+                    <button type="button" id="btn-view-classic" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 cursor-pointer">✦ Classic Pedigree</button>
+                </div>
+                <div class="flex items-center gap-1.5 bg-black/40 border border-slate-700/80 rounded-lg px-2.5 py-1.5">
+                    <label for="theme-select" class="text-slate-400">Theme:</label>
+                    <select id="theme-select" class="bg-transparent text-[#f9e49e] font-semibold outline-none cursor-pointer">
+                        <option value="emerald" class="bg-slate-900">Royal Emerald &amp; Gold</option>
+                        <option value="parchment" class="bg-slate-900">Vintage Parchment &amp; Wood</option>
+                        <option value="navy" class="bg-slate-900">Midnight Navy &amp; Gold</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-fireworks" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">
+                    🎆 <span id="fireworks-btn-text">Play 2027 Fireworks</span>
+                </button>
+                <button id="btn-download-jpg" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-[#0f3025] text-[#f9e49e] border border-[#d9b44a]/60 cursor-pointer">Download JPG</button>
+                <button id="btn-download-pdf" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-600/70 cursor-pointer">Download PDF</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- POSTER -->
+    <main class="flex-1 poster-scroll-wrap">
+        <div id="family-tree-poster">
+            <div class="pointer-events-none absolute inset-3 border border-[var(--border-frame)] rounded-xl z-[2]"></div>
+            <div class="pointer-events-none absolute top-5 left-5 w-9 h-9 border-t-2 border-l-2 border-[var(--accent)] rounded-tl-lg z-[2]"></div>
+            <div class="pointer-events-none absolute top-5 right-5 w-9 h-9 border-t-2 border-r-2 border-[var(--accent)] rounded-tr-lg z-[2]"></div>
+            <div class="pointer-events-none absolute bottom-5 left-5 w-9 h-9 border-b-2 border-l-2 border-[var(--accent)] rounded-bl-lg z-[2]"></div>
+            <div class="pointer-events-none absolute bottom-5 right-5 w-9 h-9 border-b-2 border-r-2 border-[var(--accent)] rounded-br-lg z-[2]"></div>
+
+            <!-- SVG TREE BACKDROP -->
+            <svg id="illustrated-tree-svg" viewBox="0 0 1360 880" class="absolute inset-0 w-full h-full pointer-events-none z-[1]">
+                <defs>
+                    <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color: var(--tree-trunk-2);" />
+                        <stop offset="45%" style="stop-color: var(--tree-trunk-1);" />
+                        <stop offset="100%" style="stop-color: var(--tree-trunk-2);" />
+                    </linearGradient>
+                    <radialGradient id="canopyGlow" cx="50%" cy="45%" r="50%">
+                        <stop offset="0%" style="stop-color: var(--tree-foliage-1);" />
+                        <stop offset="70%" style="stop-color: var(--tree-foliage-2);" />
+                        <stop offset="100%" stop-color="transparent" />
+                    </radialGradient>
+                </defs>
+                <ellipse cx="680" cy="275" rx="340" ry="175" fill="url(#canopyGlow)" />
+                <ellipse cx="270" cy="545" rx="255" ry="165" fill="url(#canopyGlow)" />
+                <ellipse cx="1090" cy="545" rx="255" ry="165" fill="url(#canopyGlow)" />
+                <ellipse cx="680" cy="520" rx="260" ry="155" fill="url(#canopyGlow)" />
+                <path d="M640 790 C610 820, 540 835, 455 846 C535 842, 600 832, 650 818 Z" fill="url(#trunkGrad)" opacity="0.85" />
+                <path d="M720 790 C750 820, 820 835, 905 846 C825 842, 760 832, 710 818 Z" fill="url(#trunkGrad)" opacity="0.85" />
+                <path d="M635 815 C648 730, 654 630, 652 520 C650 430, 656 340, 668 250 L692 250 C704 340, 710 430, 708 520 C706 630, 712 730, 725 815 Z" fill="url(#trunkGrad)" opacity="0.9" />
+                <path d="M660 510 C550 475, 390 485, 225 538 C165 556, 120 585, 95 615 C140 585, 195 568, 255 555 C405 522, 545 515, 658 548 Z" fill="url(#trunkGrad)" opacity="0.85" />
+                <path d="M700 510 C810 475, 970 485, 1135 538 C1195 556, 1240 585, 1265 615 C1220 585, 1165 568, 1105 555 C955 522, 815 515, 702 548 Z" fill="url(#trunkGrad)" opacity="0.85" />
+                <path d="M672 340 C610 295, 530 270, 465 235 C525 282, 595 312, 666 368 Z" fill="url(#trunkGrad)" opacity="0.8" />
+                <path d="M688 340 C750 295, 830 270, 895 235 C835 282, 765 312, 694 368 Z" fill="url(#trunkGrad)" opacity="0.8" />
+                <g id="svg-leaves-layer"></g>
+            </svg>
+
+            <!-- PEDIGREE LINES -->
+            <svg viewBox="0 0 1360 880" class="absolute inset-0 w-full h-full pointer-events-none z-[4]">
+                <g fill="none" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round">
+                    <line x1="590" y1="205" x2="770" y2="205" />
+                    <line x1="680" y1="205" x2="680" y2="365" />
+                    <line x1="590" y1="365" x2="770" y2="365" />
+                    <path d="M680 365 L680 448" />
+                    <path d="M680 448 C680 482, 230 442, 230 545" />
+                    <path d="M680 448 L680 545" />
+                    <path d="M680 448 C680 482, 1130 442, 1130 545" />
+                    <line x1="150" y1="545" x2="310" y2="545" />
+                    <line x1="600" y1="545" x2="760" y2="545" />
+                    <line x1="1050" y1="545" x2="1210" y2="545" />
+                    <path d="M230 545 L230 645" />
+                    <path d="M230 645 C230 672, 140 658, 140 735" />
+                    <path d="M230 645 C230 672, 320 658, 320 735" />
+                    <path d="M680 545 L680 735" />
+                    <path d="M1130 545 L1130 645" />
+                    <path d="M1130 645 C1130 672, 1040 658, 1040 735" />
+                    <path d="M1130 645 C1130 672, 1220 658, 1220 735" />
+                </g>
+                <g>
+                    <circle cx="680" cy="205" r="11" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="209.5" text-anchor="middle" font-size="11" fill="var(--accent-light)">♥</text>
+                    <circle cx="680" cy="365" r="11" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="369.5" text-anchor="middle" font-size="11" fill="var(--accent-light)">♥</text>
+                    <circle cx="230" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="230" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
+                    <circle cx="680" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
+                    <circle cx="1130" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="1130" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
+                </g>
+            </svg>
+
+            <!-- HEADER -->
+            <div class="absolute top-6 left-0 right-0 text-center z-[15]">
+                <div><h1 id="poster-title" contenteditable="true" spellcheck="false" class="editable-field inline-block font-cinzel text-4xl font-extrabold tracking-[0.18em] uppercase" style="color: var(--accent-light);">HAZAM PARIVAR</h1></div>
+                <div class="mt-0.5"><p id="poster-subtitle" contenteditable="true" spellcheck="false" class="editable-field inline-block font-playfair italic text-base font-semibold" style="color: var(--text-sub);">✦ Wishing You a Blessed &amp; Happy New Year 2027 ✦</p></div>
+            </div>
+
+            <!-- 15 NODES -->
+            <div id="tree-nodes-layer" class="absolute inset-0 z-[10]"></div>
+
+            <div class="absolute bottom-4 left-0 right-0 text-center z-[12] pointer-events-none">
+                <span class="text-[11px] font-cinzel tracking-[0.25em] uppercase opacity-75" style="color: var(--accent-light);">Roots of Love • Branches of Togetherness • 2027</span>
+            </div>
+            <canvas id="fireworks-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[30] hidden"></canvas>
+        </div>
+    </main>
+
+    <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+
+    <!-- CROP MODAL -->
+    <div id="crop-modal" class="no-export fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#0b1713] border border-[#d9b44a]/65 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-[#f9e49e]">Adjust Crop &amp; Photo Position</h3>
+                    <p id="crop-member-label" class="text-xs text-slate-400">Zero Filters</p>
+                </div>
+                <button id="crop-close-x" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+            </div>
+            <div class="flex justify-center mb-5">
+                <div class="w-36 h-36 rounded-full p-1 bg-gradient-to-br from-[#f9e49e] via-[#d9b44a] to-[#8c6a1c]">
+                    <div class="w-full h-full rounded-full overflow-hidden bg-[#06120e] relative">
+                        <img id="crop-preview-img" src="" referrerpolicy="no-referrer" class="original-photo hidden">
+                        <div id="crop-preview-empty" class="w-full h-full flex items-center justify-center text-xs text-slate-400">No photo</div>
+                    </div>
+                </div>
+            </div>
+            <div id="crop-sliders-box" class="space-y-3 text-xs">
+                <div><div class="flex justify-between mb-1"><label>Zoom</label><span id="val-zoom" class="text-[#f9e49e]">1.00x</span></div><input id="slider-zoom" type="range" min="1" max="3" step="0.05" value="1" class="w-full accent-[#d9b44a]"></div>
+                <div><div class="flex justify-between mb-1"><label>Horizontal (X)</label><span id="val-x" class="text-[#f9e49e]">50%</span></div><input id="slider-x" type="range" min="0" max="100" step="1" value="50" class="w-full accent-[#d9b44a]"></div>
+                <div><div class="flex justify-between mb-1"><label>Vertical (Y)</label><span id="val-y" class="text-[#f9e49e]">25%</span></div><input id="slider-y" type="range" min="0" max="100" step="1" value="25" class="w-full accent-[#d9b44a]"></div>
+            </div>
+            <div class="flex justify-between gap-2 mt-6 pt-4 border-t border-slate-700/80">
+                <div class="flex gap-1.5">
+                    <button id="crop-reset-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 cursor-pointer">Reset</button>
+                    <button id="crop-remove-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs bg-red-950 text-red-300 cursor-pointer">Remove</button>
+                </div>
+                <div class="flex gap-1.5">
+                    <button id="crop-upload-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0f3025] text-[#f9e49e] border border-[#d9b44a]/60 cursor-pointer">Upload Photo</button>
+                    <button id="crop-done-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="no-export fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // 1. FAMILY MEMBERS — YAHAN APNE GOOGLE DRIVE LINKS PASTE KAREIN
+        const members = [
+            { id: 'nandlal',   name: 'Late Nandlal Hazam', role: 'Grandfather', x: 590,  y: 205, isLate: true,  isChild: false, memorialBlank: true,  photo: '', zoom: 1, posX: 50, posY: 25 },
+            { id: 'aghu',      name: 'Late Aghu Devi',     role: 'Grandmother', x: 770,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/16x6Qgnc0mUk7z9GGXhueRr-HyBjwXuGU', zoom: 1, posX: 50, posY: 25 },
+            { id: 'nepal',     name: 'Nepal Hazam',        role: 'Father',      x: 590,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1GeC58AMGTsmwotqGp8wtPqyyOFFLV1A7', zoom: 1, posX: 50, posY: 25 },
+            { id: 'madhuri',   name: 'Madhuri Devi',       role: 'Mother',      x: 770,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1DOjb7sHd1hULG7QgUXtqOwWeFSCQH4U4', zoom: 1, posX: 50, posY: 25 },
+            { id: 'rohit',     name: 'Rohit Kumar',        role: '',            x: 150,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1fOaafvV5uWEI6nZfGzqM0Vu-r5r3JZVk', zoom: 1, posX: 50, posY: 25 },
+            { id: 'namita',    name: 'Namita Devi',        role: '',            x: 310,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/13Re5iCndyl4Pg_Ny3pumVhHSqW6Mcun-', zoom: 1, posX: 50, posY: 25 },
+            { id: 'nilkanth',  name: 'Nilkanth Kumar',     role: '',            x: 600,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1-eyw6VP8A7PU-PmN-iIUxsRVYs1iW7yG', zoom: 1, posX: 50, posY: 25 },
+            { id: 'kiran',     name: 'Kiran Kumari',       role: '',            x: 760,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/14NCvauxCdFKBoxJsOhENbcn6dd6PAvbi', zoom: 1, posX: 50, posY: 25 },
+            { id: 'sunita',    name: 'Sunita Devi',        role: '',            x: 1050, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/12uH7TR-297UTbU5ROKisNN5KvxXFyzR2', zoom: 1, posX: 50, posY: 25 },
+            { id: 'dinesh',    name: 'Dinesh Thakur',      role: '',            x: 1210, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yVptXfd20mVBnyAbItwF-fTMcJSP14wr', zoom: 1, posX: 50, posY: 25 },
+            { id: 'nitesh',    name: 'Nitesh Kumar',       role: '',            x: 140,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1l_oYqPSMNEPq_zwkEdkJwtxUD8K3c9NM', zoom: 1, posX: 50, posY: 25 },
+            { id: 'devashish', name: 'Devashish Kumar',    role: '',            x: 320,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1pF0PVhdKmZxxIBVx3unvWDKaz35ycE4Z', zoom: 1, posX: 50, posY: 25 },
+            { id: 'laksh',     name: 'Laksh Kumar',        role: '',            x: 680,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1LFglf-liA9O0EmErE6yLQs3zjD3obfes', zoom: 1, posX: 50, posY: 25 },
+            { id: 'raj',       name: 'Raj Thakur',         role: '',            x: 1040, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1U_fYMkCu1iwnZOJF8yzJ0HXPjNsTY-kB', zoom: 1, posX: 50, posY: 25 },
+            { id: 'arti',      name: 'Arti Kumari',        role: '',            x: 1220, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yscCIK4BFzj8ipgVHv6_Of50nzfikWqI', zoom: 1, posX: 50, posY: 25 }
+        ];
+
+        function formatPhotoUrl(url) {
+            if (!url) return null;
+            if (url.startsWith('data:image') || url.includes('lh3.googleusercontent.com')) return url;
+            const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : url;
+        }
+
+        const memberMap = {};
+        members.forEach(m => { m.photo = formatPhotoUrl(m.photo); memberMap[m.id] = m; });
+        let activeMemberId = null;
+
+        // 2. INDEXEDDB AUTO-SAVE
+        let dbInstance = null;
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const req = indexedDB.open('HazamParivarTreeDB', 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+                    if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+                };
+                req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+        async function saveMemberToDB(m) {
+            try {
+                const db = await openDB();
+                db.transaction('photos', 'readwrite').objectStore('photos').put({ id: m.id, photo: m.photo, zoom: m.zoom, posX: m.posX, posY: m.posY });
+            } catch (e) {}
+        }
+        async function saveSettingToDB(key, value) {
+            try {
+                const db = await openDB();
+                db.transaction('settings', 'readwrite').objectStore('settings').put({ key, value });
+            } catch (e) {}
+        }
+        async function loadSavedData() {
+            try {
+                const db = await openDB();
+                const savedPhotos = await new Promise(r => { const q = db.transaction('photos', 'readonly').objectStore('photos').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); });
+                savedPhotos.forEach(item => {
+                    const m = memberMap[item.id];
+                    if (m) {
+                        if (!m.photo && item.photo) m.photo = formatPhotoUrl(item.photo);
+                        m.zoom = item.zoom ?? 1; m.posX = item.posX ?? 50; m.posY = item.posY ?? 25;
+                    }
+                });
+                const savedSettings = await new Promise(r => { const q = db.transaction('settings', 'readonly').objectStore('settings').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); });
+                savedSettings.forEach(s => {
+                    if (s.key === 'theme') { document.body.setAttribute('data-theme', s.value); document.getElementById('theme-select').value = s.value; }
+                    else if (s.key === 'view') applyViewMode(s.value, false);
+                    else if (s.key === 'title') document.getElementById('poster-title').textContent = s.value;
+                    else if (s.key === 'subtitle') document.getElementById('poster-subtitle').textContent = s.value;
+                });
+            } catch (e) {}
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl bg-[#091511] border ${type === 'error' ? 'border-red-400' : 'border-[#d9b44a]'} text-slate-100 text-xs shadow-2xl`;
+            el.textContent = '✦ ' + msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
+        }
+
+        // 3. LEAVES & NODES
+        function populateTreeLeaves() {
+            const layer = document.getElementById('svg-leaves-layer');
+            const clusters = [
+                { cx: 430, cy: 230, r: 95, count: 14 }, { cx: 930, cy: 230, r: 95, count: 14 },
+                { cx: 680, cy: 170, r: 120, count: 16 }, { cx: 230, cy: 460, r: 130, count: 18 },
+                { cx: 1130, cy: 460, r: 130, count: 18 }, { cx: 450, cy: 440, r: 100, count: 12 },
+                { cx: 910, cy: 440, r: 100, count: 12 }, { cx: 120, cy: 610, r: 90, count: 10 }, { cx: 1240, cy: 610, r: 90, count: 10 }
+            ];
+            let html = '', seed = 42;
+            const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+            clusters.forEach(c => {
+                for (let i = 0; i < c.count; i++) {
+                    const a = rand() * Math.PI * 2, d = rand() * c.r;
+                    const x = c.cx + Math.cos(a) * d, y = c.cy + Math.sin(a) * d * 0.72;
+                    html += `<path d="M0 0 C8 -10, 22 -10, 30 0 C22 10, 8 10, 0 0 Z" fill="${rand() > 0.55 ? 'var(--tree-leaf-gold)' : 'var(--tree-leaf-green)'}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${Math.floor(rand()*360)}) scale(${(0.75+rand()*0.85).toFixed(2)})" />`;
+                }
+            });
+            layer.innerHTML = html;
+        }
+
+        function renderTreeNodes() {
+            const container = document.getElementById('tree-nodes-layer');
+            container.innerHTML = '';
+            members.forEach(m => {
+                const node = document.createElement('div');
+                node.className = `tree-node ${m.isChild ? 'is-child' : ''}`;
+                node.style.left = m.x + 'px';
+                node.style.top = m.y + 'px';
+                let inner = '';
+                if (m.photo) {
+                    inner = `<img src="${m.photo}" alt="${m.name}" referrerpolicy="no-referrer" class="original-photo" style="object-position:${m.posX}% ${m.posY}%; transform:scale(${m.zoom});">`;
+                } else if (m.memorialBlank) {
+                    inner = `<div class="w-full h-full flex flex-col items-center justify-center text-center p-2"><span class="font-cinzel text-[9px] font-bold uppercase" style="color:var(--accent-light);">In Memory</span></div>`;
+                } else {
+                    inner = `<div class="w-full h-full flex flex-col items-center justify-center text-center p-2"><span class="text-lg" style="color:var(--accent);">+</span><span class="text-[9px]" style="color:var(--text-sub);">Upload Photo</span></div>`;
+                }
+                node.innerHTML = `
+                    <div class="medallion-outer" onclick="handleNodeClick('${m.id}')">
+                        ${m.isLate ? '<div class="rip-pill">RIP</div>' : ''}
+                        <div class="medallion-inner">${inner}</div>
+                        <button type="button" class="node-edit-btn no-export" onclick="event.stopPropagation(); openCropModal('${m.id}')">✎</button>
+                    </div>
+                    <div class="ribbon-plate">
+                        <div class="member-name">${m.name}</div>
+                        ${m.role ? `<div class="member-role">${m.role}</div>` : ''}
+                    </div>`;
+                container.appendChild(node);
+            });
+        }
+
+        // 4. UPLOAD & CROP
+        const fileInput = document.getElementById('photo-file-input');
+        const cropModal = document.getElementById('crop-modal');
+        const cropPreviewImg = document.getElementById('crop-preview-img');
+        const cropPreviewEmpty = document.getElementById('crop-preview-empty');
+        const sliderZoom = document.getElementById('slider-zoom');
+        const sliderX = document.getElementById('slider-x');
+        const sliderY = document.getElementById('slider-y');
+
+        window.handleNodeClick = (id) => { activeMemberId = id; if (!memberMap[id].photo) { fileInput.value = ''; fileInput.click(); } else openCropModal(id); };
+        fileInput.addEventListener('change', (e) => {
+            const f = e.target.files[0]; if (!f || !activeMemberId) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                const m = memberMap[activeMemberId];
+                m.photo = ev.target.result; m.zoom = 1; m.posX = 50; m.posY = 25;
+                saveMemberToDB(m); renderTreeNodes(); showToast(`Saved photo for ${m.name}`); openCropModal(activeMemberId);
+            };
+            r.readAsDataURL(f);
+        });
+
+        window.openCropModal = (id) => {
+            activeMemberId = id; const m = memberMap[id];
+            document.getElementById('crop-member-label').textContent = m.name + ' • Zero Filters';
+            sliderZoom.value = m.zoom; sliderX.value = m.posX; sliderY.value = m.posY;
+            if (m.photo) { cropPreviewImg.src = m.photo; cropPreviewImg.classList.remove('hidden'); cropPreviewEmpty.classList.add('hidden'); }
+            else { cropPreviewImg.src = ''; cropPreviewImg.classList.add('hidden'); cropPreviewEmpty.classList.remove('hidden'); }
+            syncCrop(false); cropModal.classList.remove('hidden'); cropModal.classList.add('flex');
+        };
+        function syncCrop(save = true) {
+            const z = parseFloat(sliderZoom.value), x = parseInt(sliderX.value, 10), y = parseInt(sliderY.value, 10);
+            document.getElementById('val-zoom').textContent = z.toFixed(2) + 'x';
+            document.getElementById('val-x').textContent = x + '%';
+            document.getElementById('val-y').textContent = y + '%';
+            cropPreviewImg.style.transform = `scale(${z})`; cropPreviewImg.style.objectPosition = `${x}% ${y}%`;
+            if (activeMemberId) { const m = memberMap[activeMemberId]; m.zoom = z; m.posX = x; m.posY = y; if (save) saveMemberToDB(m); renderTreeNodes(); }
+        }
+        const closeCrop = () => { cropModal.classList.add('hidden'); cropModal.classList.remove('flex'); };
+        sliderZoom.oninput = () => syncCrop(true); sliderX.oninput = () => syncCrop(true); sliderY.oninput = () => syncCrop(true);
+        document.getElementById('crop-close-x').onclick = closeCrop;
+        document.getElementById('crop-done-btn').onclick = closeCrop;
+        document.getElementById('crop-upload-btn').onclick = () => { fileInput.value = ''; fileInput.click(); };
+        document.getElementById('crop-reset-btn').onclick = () => { sliderZoom.value = 1; sliderX.value = 50; sliderY.value = 25; syncCrop(true); };
+        document.getElementById('crop-remove-btn').onclick = () => { const m = memberMap[activeMemberId]; m.photo = null; saveMemberToDB(m); renderTreeNodes(); openCropModal(activeMemberId); };
+
+        // 5. VIEW, THEME & EXPORTS
+        function applyViewMode(mode, save = true) {
+            document.body.setAttribute('data-view', mode);
+            const b1 = document.getElementById('btn-view-illustrated'), b2 = document.getElementById('btn-view-classic');
+            b1.className = mode === 'illustrated' ? 'px-2.5 py-1 rounded-md font-semibold bg-[#d9b44a] text-[#07120e] cursor-pointer' : 'px-2.5 py-1 rounded-md font-semibold text-slate-300 cursor-pointer';
+            b2.className = mode === 'classic' ? 'px-2.5 py-1 rounded-md font-semibold bg-[#d9b44a] text-[#07120e] cursor-pointer' : 'px-2.5 py-1 rounded-md font-semibold text-slate-300 cursor-pointer';
+            if (save) saveSettingToDB('view', mode);
+        }
+        document.getElementById('btn-view-illustrated').onclick = () => applyViewMode('illustrated', true);
+        document.getElementById('btn-view-classic').onclick = () => applyViewMode('classic', true);
+        document.getElementById('theme-select').onchange = (e) => { document.body.setAttribute('data-theme', e.target.value); saveSettingToDB('theme', e.target.value); };
+        document.getElementById('poster-title').onblur = (e) => saveSettingToDB('title', e.target.textContent.trim());
+        document.getElementById('poster-subtitle').onblur = (e) => saveSettingToDB('subtitle', e.target.textContent.trim());
+
+        async function capturePoster() {
+            document.body.classList.add('exporting');
+            await new Promise(r => setTimeout(r, 120));
+            try { return await html2canvas(document.getElementById('family-tree-poster'), { scale: 2, useCORS: true, allowTaint: true }); }
+            finally { document.body.classList.remove('exporting'); }
+        }
+        document.getElementById('btn-download-jpg').onclick = async () => {
+            showToast('Generating JPG...');
+            try {
+                const c = await capturePoster();
+                const a = document.createElement('a'); a.download = 'Hazam-Parivar-2027.jpg'; a.href = c.toDataURL('image/jpeg', 0.95); a.click();
+                showToast('JPG downloaded!');
+            } catch (e) { showToast('Google Drive CORS block: Use Download PDF / Ctrl+P', 'error'); }
+        };
+        document.getElementById('btn-download-pdf').onclick = async () => {
+            showToast('Generating PDF...');
+            try {
+                const c = await capturePoster();
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1360, 880] });
+                pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 1360, 880);
+                pdf.save('Hazam-Parivar-2027.pdf');
+                showToast('PDF downloaded!');
+            } catch (e) { window.print(); }
+        };
+
+        // 6. FIREWORKS
+        const fwCanvas = document.getElementById('fireworks-canvas'), fwCtx = fwCanvas.getContext('2d');
+        let fwRunning = false, fwAnimId = null, particles = [];
+        function spawnBurst() {
+            const x = 140 + Math.random() * 1080, y = 70 + Math.random() * 320;
+            const cols = ['#f9e49e', '#d9b44a', '#ffffff', '#ffcf6e'];
+            for (let i = 0; i < 36; i++) {
+                const a = (Math.PI * 2 * i) / 36, s = 1.5 + Math.random() * 3;
+                particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, alpha: 1, decay: 0.015, size: 2, color: cols[i%4] });
+            }
+        }
+        function animateFW() {
+            if (!fwRunning) return;
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            if (Math.random() < 0.045) spawnBurst();
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.alpha -= p.decay;
+                if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+                fwCtx.globalAlpha = p.alpha; fwCtx.fillStyle = p.color; fwCtx.beginPath(); fwCtx.arc(p.x, p.y, p.size, 0, Math.PI*2); fwCtx.fill();
+            }
+            fwAnimId = requestAnimationFrame(animateFW);
+        }
+        document.getElementById('btn-fireworks').onclick = () => {
+            fwRunning = !fwRunning;
+            if (fwRunning) { fwCanvas.width = 1360; fwCanvas.height = 880; fwCanvas.classList.remove('hidden'); particles = []; spawnBurst(); document.getElementById('fireworks-btn-text').textContent = 'Stop Fireworks'; animateFW(); }
+            else { cancelAnimationFrame(fwAnimId); fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); fwCanvas.classList.add('hidden'); document.getElementById('fireworks-btn-text').textContent = 'Play 2027 Fireworks'; }
+        };
+
+        window.onload = async () => { populateTreeLeaves(); await loadSavedData(); renderTreeNodes(); };
+    </script>
+</body>
+</html>
