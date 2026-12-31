@@ -195,10 +195,10 @@
                         <line x1="150" y1="545" x2="310" y2="545" />
                         <line x1="600" y1="545" x2="760" y2="545" />
                         <line x1="1050" y1="545" x2="1210" y2="545" />
-                        <path d="M230 545 L230 645" />
-                        <path d="M230 645 C230 672, 140 658, 140 735" />
-                        <path d="M230 645 C230 672, 320 658, 320 735" />
-                        <path d="M680 545 L680 735" />
+                        <path d="M230 545 L230 735" />
+                        <path d="M680 545 L680 645" />
+                        <path d="M680 645 C680 672, 590 658, 590 735" />
+                        <path d="M680 645 C680 672, 770 658, 770 735" />
                         <path d="M1130 545 L1130 645" />
                         <path d="M1130 645 C1130 672, 1040 658, 1040 735" />
                         <path d="M1130 645 C1130 672, 1220 658, 1220 735" />
@@ -303,15 +303,19 @@
             { id: 'aghu',      name: 'Late Aghu Devi',     role: 'Grandmother', x: 770,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/16x6Qgnc0mUk7z9GGXhueRr-HyBjwXuGU', zoom: 1, posX: 50, posY: 25 },
             { id: 'nepal',     name: 'Nepal Hazam',        role: 'Father',      x: 590,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1GeC58AMGTsmwotqGp8wtPqyyOFFLV1A7', zoom: 1.55, posX: 50, posY: 25 },
             { id: 'madhuri',   name: 'Madhuri Devi',       role: 'Mother',      x: 770,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1DOjb7sHd1hULG7QgUXtqOwWeFSCQH4U4', zoom: 2.0, posX: 50, posY: 25 },
-            { id: 'rohit',     name: 'Rohit Kumar',        role: '',            x: 150,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1fOaafvV5uWEI6nZfGzqM0Vu-r5r3JZVk', zoom: 1.55, posX: 50, posY: 62 },
-            { id: 'namita',    name: 'Namita Devi',        role: '',            x: 310,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/13Re5iCndyl4Pg_Ny3pumVhHSqW6Mcun-', zoom: 1.80, posX: 50, posY: 25 },
-            { id: 'nilkanth',  name: 'Nilkanth Kumar',     role: '',            x: 600,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1-eyw6VP8A7PU-PmN-iIUxsRVYs1iW7yG', zoom: 1.35, posX: 50, posY: 11 },
-            { id: 'kiran',     name: 'Kiran Kumari',       role: '',            x: 760,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/14NCvauxCdFKBoxJsOhENbcn6dd6PAvbi', zoom: 1, posX: 50, posY: 18 },
+            // Left branch: Nilkanth Kumar & Kiran Kumari (child: Laksh Kumar)
+            { id: 'nilkanth',  name: 'Nilkanth Kumar',     role: '',            x: 150,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1-eyw6VP8A7PU-PmN-iIUxsRVYs1iW7yG', zoom: 1.35, posX: 50, posY: 11 },
+            { id: 'kiran',     name: 'Kiran Kumari',       role: '',            x: 310,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/14NCvauxCdFKBoxJsOhENbcn6dd6PAvbi', zoom: 1, posX: 50, posY: 18 },
+            // Middle (main) branch: Rohit Kumar & Namita Devi (children: Nitesh Kumar, Devashish Kumar)
+            { id: 'rohit',     name: 'Rohit Kumar',        role: '',            x: 600,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1fOaafvV5uWEI6nZfGzqM0Vu-r5r3JZVk', zoom: 1.55, posX: 50, posY: 62 },
+            { id: 'namita',    name: 'Namita Devi',        role: '',            x: 760,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/13Re5iCndyl4Pg_Ny3pumVhHSqW6Mcun-', zoom: 1.80, posX: 50, posY: 25 },
+            // Right branch: Sunita Kumari & Dinesh Thakur (children: Abhay Raj, Arti Shree)
             { id: 'sunita',    name: 'Sunita Kumari',      role: '',            x: 1050, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/12uH7TR-297UTbU5ROKisNN5KvxXFyzR2', zoom: 1.25, posX: 50, posY: 25 },
             { id: 'dinesh',    name: 'Dinesh Thakur',      role: '',            x: 1210, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yVptXfd20mVBnyAbItwF-fTMcJSP14wr', zoom: 1.90, posX: 50, posY: 25 },
-            { id: 'nitesh',    name: 'Nitesh Kumar',       role: '',            x: 140,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1l_oYqPSMNEPq_zwkEdkJwtxUD8K3c9NM', zoom: 1.25, posX: 50, posY: 56 },
-            { id: 'devashish', name: 'Devashish Kumar',    role: '',            x: 320,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1pF0PVhdKmZxxIBVx3unvWDKaz35ycE4Z', zoom: 1.30, posX: 50, posY: 12 },
-            { id: 'laksh',     name: 'Laksh Kumar',        role: '',            x: 680,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1LFglf-liA9O0EmErE6yLQs3zjD3obfes', zoom: 1, posX: 50, posY: 25 },
+            // Children
+            { id: 'laksh',     name: 'Laksh Kumar',        role: '',            x: 230,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1LFglf-liA9O0EmErE6yLQs3zjD3obfes', zoom: 1, posX: 50, posY: 25 },
+            { id: 'nitesh',    name: 'Nitesh Kumar',       role: '',            x: 590,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1l_oYqPSMNEPq_zwkEdkJwtxUD8K3c9NM', zoom: 1.25, posX: 50, posY: 56 },
+            { id: 'devashish', name: 'Devashish Kumar',    role: '',            x: 770,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1pF0PVhdKmZxxIBVx3unvWDKaz35ycE4Z', zoom: 1.30, posX: 50, posY: 12 },
             { id: 'raj',       name: 'Abhay Raj',          role: '',            x: 1040, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1U_fYMkCu1iwnZOJF8yzJ0HXPjNsTY-kB', zoom: 1.40, posX: 50, posY: 16 },
             { id: 'arti',      name: 'Arti Shree',         role: '',            x: 1220, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yscCIK4BFzj8ipgVHv6_Of50nzfikWqI', zoom: 1, posX: 50, posY: 25 }
         ];
