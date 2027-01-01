@@ -67,11 +67,11 @@
         .editable-field:focus { background: rgba(217,180,74,.2); box-shadow: 0 0 0 1.5px var(--accent); }
         .tree-node { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 10; }
         .medallion-outer {
-            position: relative; width: 104px; height: 104px; border-radius: 9999px; padding: 4px;
+            position: relative; width: var(--node-size, 104px); height: var(--node-size, 104px); border-radius: 9999px; padding: 4px;
             background: linear-gradient(145deg, var(--accent-light), var(--accent), var(--accent-dark));
             box-shadow: 0 10px 24px rgba(0,0,0,.42); cursor: pointer; transition: transform .2s ease;
         }
-        .tree-node.is-child .medallion-outer { width: 96px; height: 96px; }
+        .tree-node.is-child .medallion-outer { width: var(--node-size, 96px); height: var(--node-size, 96px); }
         .medallion-outer:hover { transform: scale(1.04); }
         .medallion-inner { width: 100%; height: 100%; border-radius: 9999px; overflow: hidden; background: var(--frame-bg); border: 2px solid rgba(0,0,0,.25); }
         .original-photo { width: 100%; height: 100%; object-fit: cover; display: block; filter: none !important; transform-origin: center center; }
@@ -101,9 +101,9 @@
         @media print {
             @page { size: landscape; margin: 4mm; }
             body { background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .no-export, #studio-toolbar, #crop-modal, #toast-container { display: none !important; }
+            .no-export, #studio-toolbar, #crop-modal, #add-branch-modal, #passkey-modal, #toast-container { display: none !important; }
             .poster-scroll-wrap { padding: 0 !important; min-height: auto !important; overflow: visible !important; display: block !important; }
-            #poster-stage { transform: none !important; width: 1360px !important; height: 880px !important; }
+            #poster-stage { transform: none !important; }
             #family-tree-poster { box-shadow: none !important; transform-origin: top left; transform: scale(0.76); }
         }
     </style>
@@ -117,7 +117,7 @@
                 <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[#f9e49e] to-[#9c761f] flex items-center justify-center text-[#07120e] font-cinzel font-extrabold text-sm">HP</div>
                 <div>
                     <div class="text-xs sm:text-sm font-bold text-[#f9e49e]">My Family — Family Tree Studio</div>
-                    <div class="text-[10px] sm:text-[11px] text-slate-400">Auto-Fit (Phone / Laptop / TV) • 2027</div>
+                    <div id="sync-status-label" class="text-[10px] sm:text-[11px] text-slate-400">Draft Mode: Add in tool first, then Save to Sheet</div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -135,6 +135,18 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button id="btn-shift-top" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-950/80 text-[#f9e49e] border border-[#d9b44a]/60 hover:bg-amber-900 cursor-pointer">
+                    ⬆ Shift Top (+170)
+                </button>
+                <button id="btn-add-branch" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#144736] text-[#f9e49e] border border-[#d9b44a]/80 hover:bg-[#1b5e47] cursor-pointer">
+                    🔒 + Add Branch
+                </button>
+                <button id="btn-save-sheet" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-300/60 hover:bg-emerald-500 cursor-pointer">
+                    💾 Save to Sheet <span id="pending-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-black/30 text-[10px]">0</span>
+                </button>
+                <button id="btn-download-html" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-950 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-900 cursor-pointer">
+                    ⬇ HTML
+                </button>
                 <button id="btn-fireworks" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">
                     🎆 <span id="fireworks-btn-text">Stop Fireworks</span>
                 </button>
@@ -183,8 +195,8 @@
                 </svg>
 
                 <!-- PEDIGREE LINES -->
-                <svg viewBox="0 0 1360 880" class="absolute inset-0 w-full h-full pointer-events-none z-[4]">
-                    <g fill="none" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round">
+                <svg id="pedigree-svg" viewBox="0 0 1360 880" class="absolute inset-0 w-full h-full pointer-events-none z-[4]">
+                    <g id="pedigree-base-lines" fill="none" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round">
                         <line x1="590" y1="205" x2="770" y2="205" />
                         <line x1="680" y1="205" x2="680" y2="365" />
                         <line x1="590" y1="365" x2="770" y2="365" />
@@ -203,22 +215,23 @@
                         <path d="M1130 645 C1130 672, 1040 658, 1040 735" />
                         <path d="M1130 645 C1130 672, 1220 658, 1220 735" />
                     </g>
-                    <g>
+                    <g id="pedigree-base-hearts">
                         <circle cx="680" cy="205" r="11" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="209.5" text-anchor="middle" font-size="11" fill="var(--accent-light)">♥</text>
                         <circle cx="680" cy="365" r="11" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="369.5" text-anchor="middle" font-size="11" fill="var(--accent-light)">♥</text>
                         <circle cx="230" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="230" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
                         <circle cx="680" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="680" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
                         <circle cx="1130" cy="545" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="1130" y="549" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>
                     </g>
+                    <g id="dynamic-branch-lines"></g>
                 </svg>
 
                 <!-- HEADER -->
-                <div class="absolute top-6 left-0 right-0 text-center z-[15]">
+                <div class="absolute top-5 left-0 right-0 text-center z-[15]">
                     <div><h1 id="poster-title" contenteditable="true" spellcheck="false" class="editable-field inline-block font-cinzel text-4xl font-extrabold tracking-[0.18em] uppercase" style="color: var(--accent-light);">MY FAMILY</h1></div>
                     <div class="mt-0.5"><p id="poster-subtitle" contenteditable="true" spellcheck="false" class="editable-field inline-block font-playfair italic text-base font-semibold" style="color: var(--text-sub);">✦ Wishing You a Blessed &amp; Happy New Year 2027 ✦</p></div>
                 </div>
 
-                <!-- 15 NODES -->
+                <!-- NODES -->
                 <div id="tree-nodes-layer" class="absolute inset-0 z-[10]"></div>
 
                 <div class="absolute bottom-4 left-0 right-0 text-center z-[12] pointer-events-none">
@@ -231,13 +244,26 @@
 
     <input type="file" id="photo-file-input" accept="image/*" class="hidden">
 
-    <!-- CROP MODAL -->
+    <!-- PASSKEY MODAL -->
+    <div id="passkey-modal" class="no-export fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#0b1713] border border-[#d9b44a]/65 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-slate-100">
+            <h3 class="text-base font-bold text-[#f9e49e] mb-1">Passkey Required</h3>
+            <p class="text-xs text-slate-400 mb-4">Branch add / shift / save karne ke liye passkey daalein.</p>
+            <input id="passkey-input" type="password" placeholder="Enter passkey" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white text-xs outline-none focus:border-[#d9b44a]">
+            <div class="flex justify-end gap-2 mt-4">
+                <button id="passkey-cancel-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 cursor-pointer">Cancel</button>
+                <button id="passkey-submit-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CROP & SIZE MODAL -->
     <div id="crop-modal" class="no-export fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
         <div class="bg-[#0b1713] border border-[#d9b44a]/65 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100">
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h3 class="text-base font-bold text-[#f9e49e]">Adjust Crop &amp; Photo Position</h3>
-                    <p id="crop-member-label" class="text-xs text-slate-400">Zero Filters</p>
+                    <h3 class="text-base font-bold text-[#f9e49e]">Adjust Size, Crop &amp; Position</h3>
+                    <p id="crop-member-label" class="text-xs text-slate-400">Draft edit • Click "Save to Sheet" to publish</p>
                 </div>
                 <button id="crop-close-x" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
             </div>
@@ -250,13 +276,14 @@
                 </div>
             </div>
             <div id="crop-sliders-box" class="space-y-3 text-xs">
+                <div><div class="flex justify-between mb-1"><label>Medallion Size (px)</label><span id="val-size" class="text-[#f9e49e]">104px</span></div><input id="slider-size" type="range" min="72" max="156" step="2" value="104" class="w-full accent-[#d9b44a]"></div>
                 <div><div class="flex justify-between mb-1"><label>Zoom</label><span id="val-zoom" class="text-[#f9e49e]">1.00x</span></div><input id="slider-zoom" type="range" min="1" max="3" step="0.05" value="1" class="w-full accent-[#d9b44a]"></div>
                 <div><div class="flex justify-between mb-1"><label>Horizontal (X)</label><span id="val-x" class="text-[#f9e49e]">50%</span></div><input id="slider-x" type="range" min="0" max="100" step="1" value="50" class="w-full accent-[#d9b44a]"></div>
                 <div><div class="flex justify-between mb-1"><label>Vertical (Y)</label><span id="val-y" class="text-[#f9e49e]">25%</span></div><input id="slider-y" type="range" min="0" max="100" step="1" value="25" class="w-full accent-[#d9b44a]"></div>
             </div>
             <div class="mt-4 p-2.5 rounded-lg bg-black/50 border border-[#d9b44a]/30 text-[11px]">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="text-slate-400">Code Values (paste in <code class="text-[#f9e49e]">members</code>):</span>
+                    <span class="text-slate-400">Code Values:</span>
                     <button id="crop-copy-code-btn" type="button" class="px-2 py-0.5 rounded bg-[#0f3025] text-[#f9e49e] border border-[#d9b44a]/50 cursor-pointer">Copy Line</button>
                 </div>
                 <div id="crop-code-snippet" class="font-mono text-[#fae5a2] break-all select-all"></div>
@@ -268,8 +295,62 @@
                 </div>
                 <div class="flex gap-1.5">
                     <button id="crop-upload-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0f3025] text-[#f9e49e] border border-[#d9b44a]/60 cursor-pointer">Upload Photo</button>
-                    <button id="crop-done-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">Done</button>
+                    <button id="crop-done-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">Apply to Tool</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD BRANCH MODAL -->
+    <div id="add-branch-modal" class="no-export fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#0b1713] border border-[#d9b44a]/65 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-[#f9e49e]">Add Branch / Sub-Branch (Draft)</h3>
+                    <p class="text-xs text-slate-400">Sirf tool mein dikhega; Google Sheet ke liye "Save to Sheet" dabayein</p>
+                </div>
+                <button id="branch-close-x" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block mb-1 text-slate-300">Parent Member (Sub-branch ke liye)</label>
+                    <select id="branch-parent-select" class="w-full px-3 py-2 rounded-lg bg-black/60 border border-slate-700 text-white outline-none focus:border-[#d9b44a]"></select>
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Partner 1 Name *</label>
+                    <input id="branch-p1-name" type="text" placeholder="e.g. Amit Kumar" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Partner 1 Photo URL (Optional)</label>
+                    <input id="branch-p1-photo" type="text" placeholder="https://drive.google.com/file/d/..." class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Partner 2 / Spouse Name (Optional)</label>
+                    <input id="branch-p2-name" type="text" placeholder="e.g. Priya Devi" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Partner 2 Photo URL (Optional)</label>
+                    <input id="branch-p2-photo" type="text" placeholder="https://drive.google.com/file/d/..." class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Child Name (Optional)</label>
+                    <input id="branch-c1-name" type="text" placeholder="e.g. Aarav Kumar" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Child Photo URL (Optional)</label>
+                    <input id="branch-c1-photo" type="text" placeholder="https://drive.google.com/file/d/..." class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <div>
+                    <label class="block mb-1 text-slate-300">Medallion Size (px)</label>
+                    <input id="branch-size" type="number" min="72" max="156" value="104" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-slate-700 text-white outline-none focus:border-[#d9b44a]">
+                </div>
+                <label class="flex items-center gap-2 text-slate-300 pt-1">
+                    <input id="branch-p1-late" type="checkbox" class="accent-[#d9b44a]"> Mark Partner 1 as Late (RIP badge)
+                </label>
+            </div>
+            <div class="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-700/80">
+                <button id="branch-cancel-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 cursor-pointer">Cancel</button>
+                <button id="branch-save-btn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#d9b44a] to-[#f9e49e] text-[#07120e] cursor-pointer">Add to Tool (Draft)</button>
             </div>
         </div>
     </div>
@@ -277,8 +358,49 @@
     <div id="toast-container" class="no-export fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
-        const BASE_W = 1360;
-        const BASE_H = 880;
+        // 🔗 APPS SCRIPT WEB APP URL & PASSKEY
+        const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxp0YsXqqoTeACYabee6lo_-WyQs9FynhglLNh-cz9inDifOU9cVRHmeCYkZmeEbaG6/exec';
+        const BRANCH_PASSKEY = '2027';
+
+        let BASE_W = 1360;
+        let BASE_H = 880;
+        let pendingProtectedAction = null;
+        const pendingSyncIds = new Set();
+
+        function updatePendingBadge() {
+            const badge = document.getElementById('pending-badge');
+            const label = document.getElementById('sync-status-label');
+            const count = pendingSyncIds.size;
+            if (badge) badge.textContent = String(count);
+            if (label) {
+                label.textContent = count > 0
+                    ? `${count} unsaved change(s) in tool — click "Save to Sheet"`
+                    : 'All changes synced with Google Sheet';
+            }
+        }
+
+        function markPendingSync(ids) {
+            (Array.isArray(ids) ? ids : [ids]).forEach(id => { if (id) pendingSyncIds.add(id); });
+            updatePendingBadge();
+        }
+
+        function updateCanvasSize() {
+            const maxX = members.reduce((mx, m) => Math.max(mx, Number(m.x) || 0), 1210);
+            const maxY = members.reduce((my, m) => Math.max(my, Number(m.y) || 0), 735);
+            BASE_W = Math.max(1360, maxX + 180);
+            BASE_H = Math.max(880, maxY + 150);
+
+            const stage = document.getElementById('poster-stage');
+            const poster = document.getElementById('family-tree-poster');
+            const treeSvg = document.getElementById('illustrated-tree-svg');
+            const pedSvg = document.getElementById('pedigree-svg');
+            if (stage) { stage.style.width = BASE_W + 'px'; stage.style.height = BASE_H + 'px'; }
+            if (poster) { poster.style.width = BASE_W + 'px'; poster.style.height = BASE_H + 'px'; }
+            if (treeSvg) treeSvg.setAttribute('viewBox', `0 0 ${BASE_W} ${BASE_H}`);
+            if (pedSvg) pedSvg.setAttribute('viewBox', `0 0 ${BASE_W} ${BASE_H}`);
+            if (fwRunning) { fwCanvas.width = BASE_W; fwCanvas.height = BASE_H; }
+            fitPosterToScreen();
+        }
 
         function fitPosterToScreen() {
             const wrap = document.getElementById('poster-wrap');
@@ -297,27 +419,23 @@
             stage.style.transform = `scale(${scale})`;
         }
 
-        // 1. FAMILY MEMBERS — YAHAN APNE GOOGLE DRIVE LINKS PASTE KAREIN
+        // 1. DEFAULT FAMILY MEMBERS
         const members = [
-            { id: 'nandlal',   name: 'Late Nandlal Hazam', role: 'Grandfather', x: 590,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1x4iSHMS6iqtTySuEQv3ObaXCxRn2Z_6-', zoom: 1, posX: 50, posY: 25 },
-            { id: 'aghu',      name: 'Late Aghu Devi',     role: 'Grandmother', x: 770,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/16x6Qgnc0mUk7z9GGXhueRr-HyBjwXuGU', zoom: 1, posX: 50, posY: 25 },
-            { id: 'nepal',     name: 'Nepal Hazam',        role: 'Father',      x: 590,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1GeC58AMGTsmwotqGp8wtPqyyOFFLV1A7', zoom: 1.55, posX: 50, posY: 25 },
-            { id: 'madhuri',   name: 'Madhuri Devi',       role: 'Mother',      x: 770,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1DOjb7sHd1hULG7QgUXtqOwWeFSCQH4U4', zoom: 2.0, posX: 50, posY: 25 },
-            // Left branch: Nilkanth Kumar & Kiran Kumari (child: Laksh Kumar)
-            { id: 'nilkanth',  name: 'Nilkanth Kumar',     role: '',            x: 150,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1-eyw6VP8A7PU-PmN-iIUxsRVYs1iW7yG', zoom: 1.35, posX: 50, posY: 11 },
-            { id: 'kiran',     name: 'Kiran Kumari',       role: '',            x: 310,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/14NCvauxCdFKBoxJsOhENbcn6dd6PAvbi', zoom: 1, posX: 50, posY: 18 },
-            // Middle (main) branch: Rohit Kumar & Namita Devi (children: Nitesh Kumar, Devashish Kumar)
-            { id: 'rohit',     name: 'Rohit Kumar',        role: '',            x: 600,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1fOaafvV5uWEI6nZfGzqM0Vu-r5r3JZVk', zoom: 1.55, posX: 50, posY: 62 },
-            { id: 'namita',    name: 'Namita Devi',        role: '',            x: 760,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/13Re5iCndyl4Pg_Ny3pumVhHSqW6Mcun-', zoom: 1.80, posX: 50, posY: 25 },
-            // Right branch: Sunita Kumari & Dinesh Thakur (children: Abhay Raj, Arti Shree)
-            { id: 'sunita',    name: 'Sunita Kumari',      role: '',            x: 1050, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/12uH7TR-297UTbU5ROKisNN5KvxXFyzR2', zoom: 1.25, posX: 50, posY: 25 },
-            { id: 'dinesh',    name: 'Dinesh Thakur',      role: '',            x: 1210, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yVptXfd20mVBnyAbItwF-fTMcJSP14wr', zoom: 1.90, posX: 50, posY: 25 },
-            // Children
-            { id: 'laksh',     name: 'Laksh Kumar',        role: '',            x: 230,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1LFglf-liA9O0EmErE6yLQs3zjD3obfes', zoom: 1, posX: 50, posY: 25 },
-            { id: 'nitesh',    name: 'Nitesh Kumar',       role: '',            x: 590,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1l_oYqPSMNEPq_zwkEdkJwtxUD8K3c9NM', zoom: 1.25, posX: 50, posY: 56 },
-            { id: 'devashish', name: 'Devashish Kumar',    role: '',            x: 770,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1pF0PVhdKmZxxIBVx3unvWDKaz35ycE4Z', zoom: 1.30, posX: 50, posY: 12 },
-            { id: 'raj',       name: 'Abhay Raj',          role: '',            x: 1040, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1U_fYMkCu1iwnZOJF8yzJ0HXPjNsTY-kB', zoom: 1.40, posX: 50, posY: 16 },
-            { id: 'arti',      name: 'Arti Shree',         role: '',            x: 1220, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yscCIK4BFzj8ipgVHv6_Of50nzfikWqI', zoom: 1, posX: 50, posY: 25 }
+            { id: 'nandlal',   name: 'Late Nandlal Hazam', role: 'Grandfather', x: 590,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1x4iSHMS6iqtTySuEQv3ObaXCxRn2Z_6-', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'aghu',      name: 'Late Aghu Devi',     role: 'Grandmother', x: 770,  y: 205, isLate: true,  isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/16x6Qgnc0mUk7z9GGXhueRr-HyBjwXuGU', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'nepal',     name: 'Nepal Hazam',        role: 'Father',      x: 590,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1GeC58AMGTsmwotqGp8wtPqyyOFFLV1A7', zoom: 1.55, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'madhuri',   name: 'Madhuri Devi',       role: 'Mother',      x: 770,  y: 365, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1DOjb7sHd1hULG7QgUXtqOwWeFSCQH4U4', zoom: 2.0, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'nilkanth',  name: 'Nilkanth Kumar',     role: '',            x: 150,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1-eyw6VP8A7PU-PmN-iIUxsRVYs1iW7yG', zoom: 1.35, posX: 50, posY: 11, branchKey: '', parentId: '', size: 104 },
+            { id: 'kiran',     name: 'Kiran Kumari',       role: '',            x: 310,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/14NCvauxCdFKBoxJsOhENbcn6dd6PAvbi', zoom: 1, posX: 50, posY: 18, branchKey: '', parentId: '', size: 104 },
+            { id: 'rohit',     name: 'Rohit Kumar',        role: '',            x: 600,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1fOaafvV5uWEI6nZfGzqM0Vu-r5r3JZVk', zoom: 1.55, posX: 50, posY: 62, branchKey: '', parentId: '', size: 104 },
+            { id: 'namita',    name: 'Namita Devi',        role: '',            x: 760,  y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/13Re5iCndyl4Pg_Ny3pumVhHSqW6Mcun-', zoom: 1.80, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'sunita',    name: 'Sunita Kumari',      role: '',            x: 1050, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/12uH7TR-297UTbU5ROKisNN5KvxXFyzR2', zoom: 1.25, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'dinesh',    name: 'Dinesh Thakur',      role: '',            x: 1210, y: 545, isLate: false, isChild: false, memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yVptXfd20mVBnyAbItwF-fTMcJSP14wr', zoom: 1.90, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 },
+            { id: 'laksh',     name: 'Laksh Kumar',        role: '',            x: 230,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1LFglf-liA9O0EmErE6yLQs3zjD3obfes', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 96 },
+            { id: 'nitesh',    name: 'Nitesh Kumar',       role: '',            x: 590,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1l_oYqPSMNEPq_zwkEdkJwtxUD8K3c9NM', zoom: 1.25, posX: 50, posY: 56, branchKey: '', parentId: '', size: 96 },
+            { id: 'devashish', name: 'Devashish Kumar',    role: '',            x: 770,  y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1pF0PVhdKmZxxIBVx3unvWDKaz35ycE4Z', zoom: 1.30, posX: 50, posY: 12, branchKey: '', parentId: '', size: 96 },
+            { id: 'raj',       name: 'Abhay Raj',          role: '',            x: 1040, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1U_fYMkCu1iwnZOJF8yzJ0HXPjNsTY-kB', zoom: 1.40, posX: 50, posY: 16, branchKey: '', parentId: '', size: 96 },
+            { id: 'arti',      name: 'Arti Shree',         role: '',            x: 1220, y: 735, isLate: false, isChild: true,  memorialBlank: false, photo: 'https://lh3.googleusercontent.com/d/1yscCIK4BFzj8ipgVHv6_Of50nzfikWqI', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 96 }
         ];
 
         function formatPhotoUrl(url) {
@@ -328,10 +446,59 @@
         }
 
         const memberMap = {};
-        members.forEach(m => { m.photo = formatPhotoUrl(m.photo); memberMap[m.id] = m; });
+        function rebuildMemberMap() {
+            Object.keys(memberMap).forEach(k => delete memberMap[k]);
+            members.forEach(m => {
+                m.photo = formatPhotoUrl(m.photo);
+                m.size = Number(m.size) || (m.isChild ? 96 : 104);
+                m.parentId = m.parentId || '';
+                memberMap[m.id] = m;
+            });
+        }
+        rebuildMemberMap();
         let activeMemberId = null;
 
-        // 2. INDEXEDDB AUTO-SAVE
+        // 1B. GOOGLE SHEET SYNC (MANUAL SAVE ONLY)
+        async function loadFromSheet() {
+            if (!SHEET_API_URL || SHEET_API_URL.includes('PASTE_')) return false;
+            try {
+                const res = await fetch(SHEET_API_URL, { cache: 'no-store' });
+                const data = await res.json();
+                if (data.ok && Array.isArray(data.members) && data.members.length) {
+                    members.length = 0;
+                    data.members.forEach(m => members.push(m));
+                    rebuildMemberMap();
+                    return true;
+                }
+            } catch (err) {
+                console.warn('Sheet load failed, using fallback:', err);
+            }
+            return false;
+        }
+
+        async function syncMembersToSheet(list) {
+            if (!SHEET_API_URL || SHEET_API_URL.includes('PASTE_')) return false;
+            const cleanList = list.map(m => ({
+                ...m,
+                size: Number(m.size) || (m.isChild ? 96 : 104),
+                parentId: m.parentId || '',
+                photo: (m.photo && m.photo.startsWith('data:image')) ? '' : (m.photo || '')
+            }));
+            try {
+                await fetch(SHEET_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ members: cleanList })
+                });
+                return true;
+            } catch (err) {
+                console.warn('Sheet sync failed:', err);
+                return false;
+            }
+        }
+
+        // 2. INDEXEDDB AUTO-SAVE (TOOL DRAFT)
         let dbInstance = null;
         function openDB() {
             return new Promise((resolve, reject) => {
@@ -349,7 +516,7 @@
         async function saveMemberToDB(m) {
             try {
                 const db = await openDB();
-                db.transaction('photos', 'readwrite').objectStore('photos').put({ id: m.id, photo: m.photo, zoom: m.zoom, posX: m.posX, posY: m.posY });
+                db.transaction('photos', 'readwrite').objectStore('photos').put({ id: m.id, photo: m.photo, zoom: m.zoom, posX: m.posX, posY: m.posY, size: m.size });
             } catch (e) {}
         }
         async function saveSettingToDB(key, value) {
@@ -369,6 +536,7 @@
                         m.zoom = item.zoom ?? m.zoom ?? 1;
                         m.posX = item.posX ?? m.posX ?? 50;
                         m.posY = item.posY ?? m.posY ?? 25;
+                        if (item.size) m.size = Number(item.size);
                     }
                 });
                 const savedSettings = await new Promise(r => { const q = db.transaction('settings', 'readonly').objectStore('settings').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); });
@@ -390,7 +558,34 @@
             setTimeout(() => el.remove(), 2600);
         }
 
-        // 3. LEAVES & NODES
+        // PASSKEY GATE
+        const passkeyModal = document.getElementById('passkey-modal');
+        const passkeyInput = document.getElementById('passkey-input');
+        function requirePasskey(actionFn) {
+            pendingProtectedAction = actionFn;
+            passkeyInput.value = '';
+            passkeyModal.classList.remove('hidden');
+            passkeyModal.classList.add('flex');
+            passkeyInput.focus();
+        }
+        document.getElementById('passkey-cancel-btn').onclick = () => {
+            pendingProtectedAction = null;
+            passkeyModal.classList.add('hidden');
+            passkeyModal.classList.remove('flex');
+        };
+        document.getElementById('passkey-submit-btn').onclick = () => {
+            if (passkeyInput.value.trim() === BRANCH_PASSKEY) {
+                const fn = pendingProtectedAction;
+                pendingProtectedAction = null;
+                passkeyModal.classList.add('hidden');
+                passkeyModal.classList.remove('flex');
+                if (typeof fn === 'function') fn();
+            } else {
+                showToast('Invalid passkey!', 'error');
+            }
+        };
+
+        // 3. LEAVES, DYNAMIC LINES & NODES
         function populateTreeLeaves() {
             const layer = document.getElementById('svg-leaves-layer');
             const clusters = [
@@ -411,14 +606,48 @@
             layer.innerHTML = html;
         }
 
+        function renderDynamicBranchLines() {
+            const container = document.getElementById('dynamic-branch-lines');
+            if (!container) return;
+            const groups = {};
+            members.forEach(m => {
+                if (!m.branchKey) return;
+                if (!groups[m.branchKey]) groups[m.branchKey] = { adults: [], children: [] };
+                if (m.isChild) groups[m.branchKey].children.push(m);
+                else groups[m.branchKey].adults.push(m);
+            });
+            let svg = '';
+            Object.values(groups).forEach(g => {
+                if (!g.adults.length) return;
+                const adults = g.adults.sort((a, b) => a.x - b.x);
+                const midX = adults.length > 1 ? (adults[0].x + adults[1].x) / 2 : adults[0].x;
+                const topY = adults[0].y;
+                const parent = adults[0].parentId ? memberMap[adults[0].parentId] : null;
+                const startX = parent ? parent.x : 680;
+                const startY = parent ? parent.y + 45 : 448;
+
+                svg += `<path d="M${startX} ${startY} L${startX} ${topY - 45} C${startX} ${topY - 25}, ${midX} ${topY - 55}, ${midX} ${topY}" fill="none" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round" />`;
+                if (adults.length > 1) {
+                    svg += `<line x1="${adults[0].x}" y1="${topY}" x2="${adults[1].x}" y2="${topY}" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round" />`;
+                    svg += `<circle cx="${midX}" cy="${topY}" r="10" fill="var(--ribbon-bg-1)" stroke="var(--connector-color)" stroke-width="2" /><text x="${midX}" y="${topY + 4}" text-anchor="middle" font-size="10" fill="var(--accent-light)">♥</text>`;
+                }
+                g.children.forEach(c => {
+                    svg += `<path d="M${midX} ${topY} L${midX} ${c.y - 90} C${midX} ${c.y - 63}, ${c.x} ${c.y - 77}, ${c.x} ${c.y}" fill="none" stroke="var(--connector-color)" stroke-width="2.6" stroke-linecap="round" />`;
+                });
+            });
+            container.innerHTML = svg;
+        }
+
         function renderTreeNodes() {
             const container = document.getElementById('tree-nodes-layer');
             container.innerHTML = '';
             members.forEach(m => {
+                const sz = Number(m.size) || (m.isChild ? 96 : 104);
                 const node = document.createElement('div');
                 node.className = `tree-node ${m.isChild ? 'is-child' : ''}`;
                 node.style.left = m.x + 'px';
                 node.style.top = m.y + 'px';
+                node.style.setProperty('--node-size', sz + 'px');
                 let inner = '';
                 if (m.photo) {
                     inner = `<img src="${m.photo}" alt="${m.name}" referrerpolicy="no-referrer" class="original-photo" style="object-position:${m.posX}% ${m.posY}%; transform:scale(${m.zoom});">`;
@@ -439,13 +668,15 @@
                     </div>`;
                 container.appendChild(node);
             });
+            renderDynamicBranchLines();
         }
 
-        // 4. UPLOAD & CROP
+        // 4. UPLOAD, SIZE & CROP (DRAFT IN TOOL)
         const fileInput = document.getElementById('photo-file-input');
         const cropModal = document.getElementById('crop-modal');
         const cropPreviewImg = document.getElementById('crop-preview-img');
         const cropPreviewEmpty = document.getElementById('crop-preview-empty');
+        const sliderSize = document.getElementById('slider-size');
         const sliderZoom = document.getElementById('slider-zoom');
         const sliderX = document.getElementById('slider-x');
         const sliderY = document.getElementById('slider-y');
@@ -458,50 +689,193 @@
             r.onload = (ev) => {
                 const m = memberMap[activeMemberId];
                 m.photo = ev.target.result; m.zoom = 1; m.posX = 50; m.posY = 25;
-                saveMemberToDB(m); renderTreeNodes(); showToast(`Saved photo for ${m.name}`); openCropModal(activeMemberId);
+                saveMemberToDB(m); markPendingSync(m.id); renderTreeNodes();
+                showToast(`Draft photo set for ${m.name} (click Save to Sheet)`);
+                openCropModal(activeMemberId);
             };
             r.readAsDataURL(f);
         });
 
-        function updateCodeSnippet(m, z, x, y) {
+        function updateCodeSnippet(m, sz, z, x, y) {
             if (!m) return;
-            cropCodeSnippet.textContent = `id: '${m.id}', zoom: ${z.toFixed(2)}, posX: ${x}, posY: ${y}`;
+            cropCodeSnippet.textContent = `id: '${m.id}', size: ${sz}, zoom: ${z.toFixed(2)}, posX: ${x}, posY: ${y}`;
         }
 
         window.openCropModal = (id) => {
             activeMemberId = id; const m = memberMap[id];
-            document.getElementById('crop-member-label').textContent = m.name + ' • Zero Filters';
+            document.getElementById('crop-member-label').textContent = m.name + ' • Draft edit';
+            sliderSize.value = Number(m.size) || (m.isChild ? 96 : 104);
             sliderZoom.value = m.zoom; sliderX.value = m.posX; sliderY.value = m.posY;
             if (m.photo) { cropPreviewImg.src = m.photo; cropPreviewImg.classList.remove('hidden'); cropPreviewEmpty.classList.add('hidden'); }
             else { cropPreviewImg.src = ''; cropPreviewImg.classList.add('hidden'); cropPreviewEmpty.classList.remove('hidden'); }
             syncCrop(false); cropModal.classList.remove('hidden'); cropModal.classList.add('flex');
         };
         function syncCrop(save = true) {
-            const z = parseFloat(sliderZoom.value), x = parseInt(sliderX.value, 10), y = parseInt(sliderY.value, 10);
+            const sz = parseInt(sliderSize.value, 10), z = parseFloat(sliderZoom.value), x = parseInt(sliderX.value, 10), y = parseInt(sliderY.value, 10);
+            document.getElementById('val-size').textContent = sz + 'px';
             document.getElementById('val-zoom').textContent = z.toFixed(2) + 'x';
             document.getElementById('val-x').textContent = x + '%';
             document.getElementById('val-y').textContent = y + '%';
             cropPreviewImg.style.transform = `scale(${z})`; cropPreviewImg.style.objectPosition = `${x}% ${y}%`;
             if (activeMemberId) {
                 const m = memberMap[activeMemberId];
-                m.zoom = z; m.posX = x; m.posY = y;
-                updateCodeSnippet(m, z, x, y);
-                if (save) saveMemberToDB(m);
+                m.size = sz; m.zoom = z; m.posX = x; m.posY = y;
+                updateCodeSnippet(m, sz, z, x, y);
+                if (save) { saveMemberToDB(m); markPendingSync(m.id); }
                 renderTreeNodes();
             }
         }
-        const closeCrop = () => { cropModal.classList.add('hidden'); cropModal.classList.remove('flex'); };
+        sliderSize.oninput = () => syncCrop(true);
         sliderZoom.oninput = () => syncCrop(true); sliderX.oninput = () => syncCrop(true); sliderY.oninput = () => syncCrop(true);
         document.getElementById('crop-copy-code-btn').onclick = async () => {
             const text = cropCodeSnippet.textContent || '';
             try { await navigator.clipboard.writeText(text); showToast('Copied: ' + text); }
             catch (e) { showToast('Select & copy manually'); }
         };
-        document.getElementById('crop-close-x').onclick = closeCrop;
-        document.getElementById('crop-done-btn').onclick = closeCrop;
+        document.getElementById('crop-close-x').onclick = () => { cropModal.classList.add('hidden'); cropModal.classList.remove('flex'); };
+        document.getElementById('crop-done-btn').onclick = () => {
+            cropModal.classList.add('hidden');
+            cropModal.classList.remove('flex');
+            if (activeMemberId) markPendingSync(activeMemberId);
+            showToast('Applied to tool (unsaved draft)');
+        };
         document.getElementById('crop-upload-btn').onclick = () => { fileInput.value = ''; fileInput.click(); };
-        document.getElementById('crop-reset-btn').onclick = () => { sliderZoom.value = 1; sliderX.value = 50; sliderY.value = 25; syncCrop(true); };
-        document.getElementById('crop-remove-btn').onclick = () => { const m = memberMap[activeMemberId]; m.photo = null; saveMemberToDB(m); renderTreeNodes(); openCropModal(activeMemberId); };
+        document.getElementById('crop-reset-btn').onclick = () => { sliderSize.value = 104; sliderZoom.value = 1; sliderX.value = 50; sliderY.value = 25; syncCrop(true); };
+        document.getElementById('crop-remove-btn').onclick = () => { const m = memberMap[activeMemberId]; m.photo = null; saveMemberToDB(m); markPendingSync(m.id); renderTreeNodes(); openCropModal(activeMemberId); };
+
+        // 4B. SHIFT TOP (+170) — DRAFT IN TOOL
+        document.getElementById('btn-shift-top').onclick = () => {
+            requirePasskey(() => {
+                members.forEach(m => { m.y = Number(m.y || 0) + 170; });
+                const topKey = 'ggp_' + Date.now();
+                const ggp1 = { id: topKey + '_1', name: 'Great-Grandfather', role: 'Ancestor', x: 590, y: 205, isLate: true, isChild: false, memorialBlank: false, photo: '', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 };
+                const ggp2 = { id: topKey + '_2', name: 'Great-Grandmother', role: 'Ancestor', x: 770, y: 205, isLate: true, isChild: false, memorialBlank: false, photo: '', zoom: 1, posX: 50, posY: 25, branchKey: '', parentId: '', size: 104 };
+                members.unshift(ggp1, ggp2);
+                rebuildMemberMap();
+                updateCanvasSize();
+                renderTreeNodes();
+                markPendingSync(members.map(m => m.id));
+                showToast('Added in tool (Draft) — click "Save to Sheet" to publish');
+            });
+        };
+
+        // 4C. ADD BRANCH / SUB-BRANCH — DRAFT IN TOOL
+        const branchModal = document.getElementById('add-branch-modal');
+        const closeBranchModal = () => { branchModal.classList.add('hidden'); branchModal.classList.remove('flex'); };
+        function populateParentSelect() {
+            const sel = document.getElementById('branch-parent-select');
+            sel.innerHTML = `<option value="">Main Tree (Top / Side Row)</option>` +
+                members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+        }
+        document.getElementById('btn-add-branch').onclick = () => {
+            requirePasskey(() => {
+                populateParentSelect();
+                branchModal.classList.remove('hidden');
+                branchModal.classList.add('flex');
+            });
+        };
+        document.getElementById('branch-close-x').onclick = closeBranchModal;
+        document.getElementById('branch-cancel-btn').onclick = closeBranchModal;
+        document.getElementById('branch-save-btn').onclick = () => {
+            const parentId = document.getElementById('branch-parent-select').value;
+            const p1Name = document.getElementById('branch-p1-name').value.trim();
+            const p1Photo = document.getElementById('branch-p1-photo').value.trim();
+            const p2Name = document.getElementById('branch-p2-name').value.trim();
+            const p2Photo = document.getElementById('branch-p2-photo').value.trim();
+            const c1Name = document.getElementById('branch-c1-name').value.trim();
+            const c1Photo = document.getElementById('branch-c1-photo').value.trim();
+            const nodeSize = Number(document.getElementById('branch-size').value) || 104;
+            const p1Late = document.getElementById('branch-p1-late').checked;
+
+            if (!p1Name) { showToast('Please enter Partner 1 Name', 'error'); return; }
+
+            const parent = parentId ? memberMap[parentId] : null;
+            const maxX = members.reduce((mx, m) => Math.max(mx, Number(m.x) || 0), 1210);
+            const startX = parent ? (parent.x - (p2Name ? 80 : 0)) : (maxX + 240);
+            const adultY = parent ? (parent.y + 175) : 545;
+            const childY = adultY + 190;
+            const branchKey = 'br_' + Date.now();
+            const added = [];
+
+            const p1 = {
+                id: branchKey + '_p1', name: p1Name, role: '', x: startX, y: adultY,
+                isLate: p1Late, isChild: false, memorialBlank: false,
+                photo: formatPhotoUrl(p1Photo) || '', zoom: 1, posX: 50, posY: 25,
+                branchKey, parentId: parentId || '', size: nodeSize
+            };
+            members.push(p1); added.push(p1);
+
+            let midX = startX;
+            if (p2Name) {
+                const p2 = {
+                    id: branchKey + '_p2', name: p2Name, role: '', x: startX + 160, y: adultY,
+                    isLate: false, isChild: false, memorialBlank: false,
+                    photo: formatPhotoUrl(p2Photo) || '', zoom: 1, posX: 50, posY: 25,
+                    branchKey, parentId: parentId || '', size: nodeSize
+                };
+                members.push(p2); added.push(p2);
+                midX = startX + 80;
+            }
+
+            if (c1Name) {
+                const c1 = {
+                    id: branchKey + '_c1', name: c1Name, role: '', x: midX, y: childY,
+                    isLate: false, isChild: true, memorialBlank: false,
+                    photo: formatPhotoUrl(c1Photo) || '', zoom: 1, posX: 50, posY: 25,
+                    branchKey, parentId: parentId || '', size: Math.min(nodeSize, 96)
+                };
+                members.push(c1); added.push(c1);
+            }
+
+            rebuildMemberMap();
+            updateCanvasSize();
+            renderTreeNodes();
+            added.forEach(m => saveMemberToDB(m));
+            markPendingSync(added.map(m => m.id));
+
+            closeBranchModal();
+            ['branch-p1-name','branch-p1-photo','branch-p2-name','branch-p2-photo','branch-c1-name','branch-c1-photo'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('branch-p1-late').checked = false;
+            showToast('Branch added in tool (Draft) — click "Save to Sheet" to publish');
+        };
+
+        // 4D. EXPLICIT SAVE TO GOOGLE SHEET & DOWNLOAD UPDATED HTML SCRIPT
+        document.getElementById('btn-save-sheet').onclick = () => {
+            if (pendingSyncIds.size === 0) {
+                showToast('No pending changes to save');
+                return;
+            }
+            requirePasskey(async () => {
+                const list = Array.from(pendingSyncIds).map(id => memberMap[id]).filter(Boolean);
+                const ok = await syncMembersToSheet(list);
+                if (ok) {
+                    pendingSyncIds.clear();
+                    updatePendingBadge();
+                    showToast(`Saved ${list.length} item(s) to Google Sheet!`);
+                } else {
+                    showToast('Sheet URL missing or sync failed', 'error');
+                }
+            });
+        };
+
+        document.getElementById('btn-download-html').onclick = () => {
+            const serialized = JSON.stringify(members, null, 12);
+            const rawHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const updatedHtml = rawHtml.replace(
+                /const members = \[[\s\S]*?\n        \];/,
+                `const members = ${serialized};`
+            );
+            const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Downloaded updated index.html with current members!');
+        };
 
         // 5. VIEW, THEME & EXPORTS
         function applyViewMode(mode, save = true) {
@@ -554,7 +928,7 @@
         const fwCanvas = document.getElementById('fireworks-canvas'), fwCtx = fwCanvas.getContext('2d');
         let fwRunning = false, fwAnimId = null, particles = [];
         function spawnBurst() {
-            const x = 140 + Math.random() * 1080, y = 70 + Math.random() * 320;
+            const x = 140 + Math.random() * (BASE_W - 280), y = 70 + Math.random() * 320;
             const cols = ['#f9e49e', '#d9b44a', '#ffffff', '#ffcf6e'];
             for (let i = 0; i < 36; i++) {
                 const a = (Math.PI * 2 * i) / 36, s = 1.5 + Math.random() * 3;
@@ -597,9 +971,11 @@
         window.addEventListener('resize', fitPosterToScreen);
         window.onload = async () => {
             populateTreeLeaves();
+            await loadFromSheet();
             await loadSavedData();
+            updateCanvasSize();
             renderTreeNodes();
-            fitPosterToScreen();
+            updatePendingBadge();
             startFireworks();
         };
     </script>
